@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
-## [Unreleased]
+## [2.5.0] - 2026-12-06
 
 ### Added
 - **Pre-Rotation Key Commitment (`next_key_hash`)**: Added `compute_next_key_hash(next_public_key)` in `creduent/crypto.py`, `next_key_hash` format validation (`^sha256:[a-f0-9]{64}$`) and `verify_key_rotation(previous_doc, rotated_doc)` in `creduent/verify.py`, plus unit tests in `tests/test_sdk.py`.

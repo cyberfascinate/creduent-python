@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ## [Unreleased]
 
 ### Added
+- **Pre-Rotation Key Commitment (`next_key_hash`)**: Added `compute_next_key_hash(next_public_key)` in `creduent/crypto.py`, `next_key_hash` format validation (`^sha256:[a-f0-9]{64}$`) and `verify_key_rotation(previous_doc, rotated_doc)` in `creduent/verify.py`, plus unit tests in `tests/test_sdk.py`.
+- **Tool-Schema Hash Pinning (`tool_schema_hash`)**: Added `compute_tool_schema_hash(tools)` in `creduent/crypto.py`, `tool_schema_hash` validation and `verify_tool_schema_pin(doc, observed_tools)` in `creduent/verify.py` for `MCP03` rug-pull protection.
+- **Deterministic Admission Gate (`evaluate_admission`)**: Added `creduent/admission.py` (`evaluate_admission(...)`) returning `"allow"`, `"require_approval"`, or `"deny"` across identity, DNSSEC, tool-schema pinning, CDT delegation, and `ProvenanceGuard` reversibility.
 - **OIDC Trusted Publishing (`release.yml`)**: Added GitHub Actions workflow `.github/workflows/release.yml` for credential-free PyPI publishing with digital attestations on `v*` tags.
 - **Automated DCO Enforcement (`dco.yml`)**: Added `.github/workflows/dco.yml` to verify `Signed-off-by` trailers on all `main` pushes and pull requests.
 

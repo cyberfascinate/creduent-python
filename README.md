@@ -142,6 +142,21 @@ creduent discover creduent://idevsec/steward --as creduent://my_org/my_agent
 
 ## API Reference
 
+### `compute_next_key_hash(next_public_key: str) -> str`
+Computes a `sha256:<64-hex>` pre-rotation commitment for an `ed25519:<base64>` public key.
+
+### `verify_key_rotation(previous_doc: dict, rotated_doc: dict) -> tuple[bool, Optional[str]]`
+Verifies that `rotated_doc` passes cryptographic verification and that at least one active public key in `rotated_doc` matches the pre-committed `next_key_hash` in `previous_doc`.
+
+### `compute_tool_schema_hash(tools: list) -> str`
+Computes a deterministic `sha256:<64-hex>` hash over RFC 8785 JCS canonicalized tool definitions.
+
+### `verify_tool_schema_pin(doc: dict, observed_tools: list) -> tuple[bool, Optional[str]]`
+Verifies observed MCP/agent tool definitions against the pinned `tool_schema_hash` in a signed manifest (`MCP03` rug-pull protection).
+
+### `evaluate_admission(...) -> AdmissionResult`
+Deterministic single-call Policy Enforcement Point returning `"allow"`, `"require_approval"`, or `"deny"` across identity, DNSSEC, tool-schema pinning, CDT delegation, and `ProvenanceGuard` reversibility.
+
 ### `discover(target_agent_id: str, my_agent_id: str = None, private_key_pem: str = None) -> DiscoveryResult`
 Resolves an agent's URL from the registry, fetches their `agent.json`, verifies its cryptographic signature and DNS bindings offline, and returns their capabilities. Can optionally perform authenticated discovery using your own key.
 

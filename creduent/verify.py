@@ -1,18 +1,19 @@
 import os
+import re
 import sys
 import json
 import base64
 import argparse
 from datetime import datetime, timezone
 from dataclasses import dataclass
-from typing import List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 AgentProtocol = Literal["mcp", "a2a", "openapi", "grpc", "ws"]
 VALID_AGENT_PROTOCOLS = ("mcp", "a2a", "openapi", "grpc", "ws")
 from cryptography.hazmat.primitives.asymmetric import ed25519
 from cryptography.exceptions import InvalidSignature
 
-from creduent.crypto import canonicalize
+from creduent.crypto import canonicalize, compute_next_key_hash, compute_tool_schema_hash
 from creduent.utils import safe_requests_get, _global_verification_cache, verify_dnssec
 from creduent.exceptions import VerificationError
 
@@ -38,6 +39,8 @@ class VerifyResult:
     capabilities: List[str]  # The list of capabilities advertised by the agent.
     dnssec_verified: bool = False  # Whether the target domain has valid DNSSEC RRSIG verification.
     protocol: Optional[AgentProtocol] = None  # Optional transport protocol hint (mcp, a2a, openapi, grpc, ws).
+    next_key_hash: Optional[str] = None  # Optional pre-rotation key commitment ('sha256:<64-hex>').
+    tool_schema_hash: Optional[str] = None  # Optional JCS-canonicalized tool schema pin ('sha256:<64-hex>').
     error: Optional[str] = None  # Error message description if valid is False.
 
 
@@ -178,7 +181,6 @@ def verify(target: str | dict, use_cache: bool = True) -> VerifyResult:
                     cc = headers.get("Cache-Control", "") if hasattr(headers, "get") else ""
                     if "no-cache" not in cc and "no-store" not in cc:
                         ttl_sec = None
-                        import re
                         match = re.search(r"max-age=(\d+)", cc, re.IGNORECASE)
                         if match:
                             parsed_sec = int(match.group(1))
@@ -337,6 +339,34 @@ def verify(target: str | dict, use_cache: bool = True) -> VerifyResult:
                 error=f"Invalid protocol: '{protocol}'. Must be one of: {', '.join(VALID_AGENT_PROTOCOLS)}",
             )
 
+    next_key_hash = doc.get("next_key_hash")
+    if isinstance(doc.get("identity"), dict) and "next_key_hash" in doc["identity"]:
+        next_key_hash = doc["identity"].get("next_key_hash")
+    if next_key_hash is not None:
+        if not isinstance(next_key_hash, str) or not re.match(r"^sha256:[a-f0-9]{64}$", next_key_hash):
+            return VerifyResult(
+                valid=False,
+                agent_id=agent_id,
+                public_key="",
+                endpoint=endpoint,
+                capabilities=capabilities,
+                error="Invalid next_key_hash format: expected 'sha256:<64-lowercase-hex>'",
+            )
+
+    tool_schema_hash = doc.get("tool_schema_hash")
+    if isinstance(doc.get("policy"), dict) and "tool_schema_hash" in doc["policy"]:
+        tool_schema_hash = doc["policy"].get("tool_schema_hash")
+    if tool_schema_hash is not None:
+        if not isinstance(tool_schema_hash, str) or not re.match(r"^sha256:[a-f0-9]{64}$", tool_schema_hash):
+            return VerifyResult(
+                valid=False,
+                agent_id=agent_id,
+                public_key="",
+                endpoint=endpoint,
+                capabilities=capabilities,
+                error="Invalid tool_schema_hash format: expected 'sha256:<64-lowercase-hex>'",
+            )
+
     if isinstance(target, str) and (target.startswith("creduent://") or target.startswith("agent://")):
         if agent_id != target:
             return VerifyResult(
@@ -458,6 +488,8 @@ def verify(target: str | dict, use_cache: bool = True) -> VerifyResult:
                 capabilities=capabilities,
                 dnssec_verified=dnssec_ok,
                 protocol=protocol,
+                next_key_hash=next_key_hash,
+                tool_schema_hash=tool_schema_hash,
                 error=None,
             )
 
@@ -565,6 +597,65 @@ def main() -> None:
     except Exception as e:
         print(f"[-] Error during verification pipeline: {e}", file=sys.stderr)
         sys.exit(1)
+
+
+def verify_key_rotation(
+    previous_doc: Dict[str, Any], rotated_doc: Dict[str, Any]
+) -> Tuple[bool, Optional[str]]:
+    """Verify a key rotation from previous_doc to rotated_doc using pre-committed next_key_hash."""
+    committed_hash = previous_doc.get("next_key_hash")
+    if isinstance(previous_doc.get("identity"), dict) and "next_key_hash" in previous_doc["identity"]:
+        committed_hash = previous_doc["identity"].get("next_key_hash")
+
+    if not isinstance(committed_hash, str) or not re.match(r"^sha256:[a-f0-9]{64}$", committed_hash):
+        return False, "Previous document does not contain a valid pre-committed next_key_hash"
+
+    rotated_res = verify(rotated_doc, use_cache=False)
+    if not rotated_res.valid:
+        return False, f"Rotated document failed verification: {rotated_res.error}"
+
+    active_keys: List[str] = []
+    if rotated_doc.get("version") == "2.0" and isinstance(rotated_doc.get("identity"), dict):
+        for k in rotated_doc["identity"].get("keys", []):
+            if isinstance(k, dict) and k.get("status") == "active" and isinstance(k.get("public_key"), str):
+                active_keys.append(k["public_key"])
+    else:
+        if isinstance(rotated_doc.get("public_key"), str):
+            active_keys.append(rotated_doc["public_key"])
+        for k in rotated_doc.get("keys", []):
+            if isinstance(k, dict) and k.get("status") == "active" and isinstance(k.get("public_key"), str):
+                active_keys.append(k["public_key"])
+
+    for pub in active_keys:
+        if compute_next_key_hash(pub) == committed_hash:
+            return True, None
+
+    return False, "No active public key in rotated document matches pre-committed next_key_hash"
+
+
+def verify_tool_schema_pin(
+    doc: Dict[str, Any], observed_tools: List[Any]
+) -> Tuple[bool, Optional[str]]:
+    """Verify observed MCP/agent tool definitions against pinned tool_schema_hash (MCP03 rug-pull protection)."""
+    doc_res = verify(doc, use_cache=False)
+    if not doc_res.valid:
+        return False, f"Agent document failed verification: {doc_res.error}"
+
+    expected_hash = doc.get("tool_schema_hash")
+    if doc.get("version") == "2.0" and isinstance(doc.get("policy"), dict) and "tool_schema_hash" in doc["policy"]:
+        expected_hash = doc["policy"].get("tool_schema_hash")
+
+    if not expected_hash:
+        return False, "Agent document does not pin a tool_schema_hash"
+
+    observed_hash = compute_tool_schema_hash(observed_tools)
+    if observed_hash != expected_hash:
+        return False, (
+            "Tool schema hash mismatch: observed tools do not match pinned manifest "
+            "(possible MCP03 tool poisoning/rug-pull)"
+        )
+
+    return True, None
 
 
 if __name__ == "__main__":

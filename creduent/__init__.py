@@ -5,7 +5,8 @@ Creduent Protocol SDK - Cryptographic identity verification for AI agents.
 __version__ = "2.4.1"
 
 from creduent.sign import generate_keys, sign
-from creduent.verify import verify, VerifyResult, clear_verification_cache, invalidate_agent_cache
+from creduent.crypto import compute_next_key_hash, compute_tool_schema_hash
+from creduent.verify import verify, verify_key_rotation, verify_tool_schema_pin, VerifyResult, clear_verification_cache, invalidate_agent_cache
 from creduent.register import register, RegisterResult
 from creduent.attest import attest, AttestResult
 from creduent.discovery import discover, DiscoveryResult, DiscoveryError
@@ -21,6 +22,7 @@ from creduent.exceptions import (
 from creduent import challenge
 
 from creduent.provenance import ProvenanceGuard, normalize_reversibility_class, ReversibilityClass
+from creduent.admission import evaluate_admission, AdmissionResult, AdmissionDecision
 from creduent.ledger import LedgerChainVerifier, LedgerIntegrityError, LedgerClient
 from creduent.did import agent_to_did, did_to_agent, agent_to_did_document
 from creduent.ibrl import IdentityRateLimiter, IBRLMiddleware, rate_limit_by_agent, get_global_rate_limiter
@@ -36,7 +38,11 @@ from creduent.delegation import (
 __all__ = [
     "generate_keys",
     "sign",
+    "compute_next_key_hash",
+    "compute_tool_schema_hash",
     "verify",
+    "verify_key_rotation",
+    "verify_tool_schema_pin",
     "VerifyResult",
     "clear_verification_cache",
     "invalidate_agent_cache",
@@ -60,6 +66,9 @@ __all__ = [
     "AttestationError",
     "challenge",
     "ProvenanceGuard",
+    "evaluate_admission",
+    "AdmissionResult",
+    "AdmissionDecision",
     "normalize_reversibility_class",
     "ReversibilityClass",
     "LedgerChainVerifier",

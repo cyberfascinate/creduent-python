@@ -2,7 +2,7 @@
 Creduent Protocol SDK - Cryptographic identity verification for AI agents.
 """
 
-__version__ = "2.6.0"
+__version__ = "2.7.0"
 
 from creduent.sign import generate_keys, sign
 from creduent.crypto import compute_next_key_hash, compute_tool_schema_hash
@@ -24,6 +24,26 @@ from creduent import challenge
 from creduent.provenance import ProvenanceGuard, normalize_reversibility_class, ReversibilityClass
 from creduent.admission import evaluate_admission, AdmissionResult, AdmissionDecision
 from creduent.sandbox import evaluate_sandbox_call, assert_safe_target_url, SandboxCallResult
+from creduent.federation import (
+    verify_federated_attestation,
+    fetch_registry_metadata,
+    FederatedVerifyResult,
+    DEFAULT_ROOT_REGISTRY_ID,
+    sign_third_party_attestation,
+    verify_third_party_attestation,
+    ThirdPartyAttestationResult,
+)
+from creduent.statuslist import (
+    encode_status_list,
+    check_status_list,
+    StatusListResult,
+)
+from creduent.vc import (
+    export_verifiable_credential,
+    verify_verifiable_credential,
+    VcVerifyResult,
+    W3C_VC_V2_CONTEXT,
+)
 from creduent.ledger import LedgerChainVerifier, LedgerIntegrityError, LedgerClient
 from creduent.did import agent_to_did, did_to_agent, agent_to_did_document
 from creduent.ibrl import IdentityRateLimiter, IBRLMiddleware, rate_limit_by_agent, get_global_rate_limiter
@@ -73,6 +93,20 @@ __all__ = [
     "evaluate_sandbox_call",
     "assert_safe_target_url",
     "SandboxCallResult",
+    "verify_federated_attestation",
+    "fetch_registry_metadata",
+    "FederatedVerifyResult",
+    "DEFAULT_ROOT_REGISTRY_ID",
+    "sign_third_party_attestation",
+    "verify_third_party_attestation",
+    "ThirdPartyAttestationResult",
+    "encode_status_list",
+    "check_status_list",
+    "StatusListResult",
+    "export_verifiable_credential",
+    "verify_verifiable_credential",
+    "VcVerifyResult",
+    "W3C_VC_V2_CONTEXT",
     "normalize_reversibility_class",
     "ReversibilityClass",
     "LedgerChainVerifier",

@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
+## [2.7.0] - 2026-12-08
+
+### Added
+- **Cross-Registry Root-and-Node Trust & Federated Attestation (`CREDUENT-005`)**: Added `creduent/federation.py` (`verify_federated_attestation`, `fetch_registry_metadata`, `FederatedVerifyResult`, `DEFAULT_ROOT_REGISTRY_ID`, `sign_third_party_attestation`, `verify_third_party_attestation`, `ThirdPartyAttestationResult`) for 2-hop Root -> Node -> Agent verification, Explicit Allowlist fallback, and signed third-party endorsements, with unit tests in `tests/test_federation.py`.
+- **StatusList Bitstring Revocation (`CREDUENT-010`)**: Added `creduent/statuslist.py` (`encode_status_list`, `check_status_list`, `StatusListResult`) for constant-time $O(1)$ edge revocation checks (`tests/test_statuslist.py`).
+- **W3C VC v2.0 Export & Verification (`CREDUENT-011`)**: Added `creduent/vc.py` (`export_verifiable_credential`, `verify_verifiable_credential`, `VcVerifyResult`, `W3C_VC_V2_CONTEXT`) with `eddsa-jcs-2022` proof support (`tests/test_vc.py`).
+
 ## [2.6.0] - 2026-12-07
 
 ### Added

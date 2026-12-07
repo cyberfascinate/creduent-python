@@ -28,6 +28,9 @@ Creduent enables autonomous agents to cryptographically sign metadata, verify id
 - **Identity-Based Rate Limiting (IBRL / CREDUENT-008)**: Enforce request throttling per cryptographically verified `agent_id` using `IBRLMiddleware` (FastAPI / Starlette) with Redis sliding window logs and in-memory LRU fallback.
 - **Cryptographic Delegation & PoP Verification (CREDUENT-007)**: Issue attenuated Creduent Delegation Tokens (`sign_delegation`), verify multi-hop delegation chains (`verify_delegation_chain`), and bind Proof-of-Possession (`sign_pop_header`, `verify_pop_header`) to stop token replay vulnerabilities.
 - **Code-Execution Sandbox Guard (`evaluate_sandbox_call`)**: Host-side enforcement for sandboxed code execution combining `verify_document`, optional `verify_delegation_chain`, `assert_safe_target_url` SSRF IP-pinning, `evaluate_admission` gating, and host-signed `PoP` headers (`examples/sandbox_guard.py`).
+- **Cross-Registry Root-and-Node Trust & Federated Attestation (`CREDUENT-005`)**: Verify 2-hop `Root -> Node -> Agent` attestation chains (`verify_federated_attestation`), fetch `/.well-known/creduent-registry.json` metadata (`fetch_registry_metadata`), and sign/verify third-party endorsements (`sign_third_party_attestation`, `verify_third_party_attestation`).
+- **StatusList Bitstring Revocation (`CREDUENT-010`)**: Encode and check compressed `gzip+base64url` revocation bitvectors (`encode_status_list`, `check_status_list`) in $O(1)$ offline time.
+- **W3C VC v2.0 Export & Verification (`CREDUENT-011`)**: Export attestations and endorsements as W3C Verifiable Credentials v2.0 (`export_verifiable_credential`) and verify `eddsa-jcs-2022` proofs (`verify_verifiable_credential`).
 - **Unified CLI `creduent`**: Out-of-the-box CLI commands for CRD scaffolding, signing, and capability discovery.
 
 ---

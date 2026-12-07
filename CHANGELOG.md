@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
+## [2.6.0] - 2026-12-07
+
+### Added
+- **Code-Execution Sandbox Guard (`creduent/sandbox.py`)**: Added `evaluate_sandbox_call`, `assert_safe_target_url`, and `SandboxCallResult` to enforce host-side `verify_document`, optional `verify_delegation_chain`, SSRF URL checks, `evaluate_admission` gating, and host-signed `PoP` headers for sandboxed code execution.
+- **Runnable Sandbox Example (`examples/sandbox_guard.py`)**: Demonstrates host-side enforcement for `read_only` and `irreversible` tool calls.
+
 ## [2.5.0] - 2026-12-06
 
 ### Added

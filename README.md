@@ -27,6 +27,7 @@ Creduent enables autonomous agents to cryptographically sign metadata, verify id
 - **Framework Integrations**: Native middleware/tools for **CrewAI**, **LangGraph**, **AutoGen**, **LangChain**, **LlamaIndex**, **Microsoft Semantic Kernel**, and **Google ADK**.
 - **Identity-Based Rate Limiting (IBRL / CREDUENT-008)**: Enforce request throttling per cryptographically verified `agent_id` using `IBRLMiddleware` (FastAPI / Starlette) with Redis sliding window logs and in-memory LRU fallback.
 - **Cryptographic Delegation & PoP Verification (CREDUENT-007)**: Issue attenuated Creduent Delegation Tokens (`sign_delegation`), verify multi-hop delegation chains (`verify_delegation_chain`), and bind Proof-of-Possession (`sign_pop_header`, `verify_pop_header`) to stop token replay vulnerabilities.
+- **Code-Execution Sandbox Guard (`evaluate_sandbox_call`)**: Host-side enforcement for sandboxed code execution combining `verify_document`, optional `verify_delegation_chain`, `assert_safe_target_url` SSRF IP-pinning, `evaluate_admission` gating, and host-signed `PoP` headers (`examples/sandbox_guard.py`).
 - **Unified CLI `creduent`**: Out-of-the-box CLI commands for CRD scaffolding, signing, and capability discovery.
 
 ---
@@ -231,6 +232,30 @@ result = verify_delegation_chain(
     trusted_public_keys={"creduent://corp/orchestrator": "ed25519:<parent_pubkey>"},
 )
 assert result.valid is True
+```
+
+---
+
+### Code-Execution Sandbox Guard (`evaluate_sandbox_call`)
+
+Enforce host-side Creduent verification, SSRF target URL validation, admission gating, and Proof-of-Possession (`PoP`) header minting around sandboxed code execution (`examples/sandbox_guard.py`):
+
+```python
+from creduent import evaluate_sandbox_call
+
+guard = evaluate_sandbox_call(
+    agent_doc=agent_doc,
+    target_url="https://api.example.com/v1/search",
+    tool_name="search_docs",
+    expected_agent_id="creduent://example.com/bot",
+    reversibility_class="read_only",
+    observed_tools=tools,
+    is_registry_bound=True,
+    host_private_key=private_pem,
+    http_method="POST",
+    token_id="sandbox-call-1",
+)
+assert guard.allowed is True
 ```
 
 ---

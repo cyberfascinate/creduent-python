@@ -863,6 +863,54 @@ class TestCreduentSDK(unittest.TestCase):
         self.assertEqual(res_deny.decision, "deny")
         self.assertFalse(res_deny.identity_valid)
 
+    def test_evaluate_sandbox_call_guard(self):
+        from creduent import evaluate_sandbox_call
+
+        priv, pub = generate_keys()
+        doc = sign(
+            {
+                "version": "1.0",
+                "agent_id": "creduent://example.com/sbx",
+                "owner": "https://example.com",
+                "public_key": pub,
+                "endpoint": "https://example.com/sandbox",
+                "capabilities": ["http_fetch"],
+                "protocol": "mcp",
+            },
+            priv,
+        )
+
+        ok = evaluate_sandbox_call(
+            doc,
+            "fetch_docs",
+            expected_agent_id="creduent://example.com/sbx",
+            reversibility_class="read_only",
+            outbound_url="https://api.example.com/docs",
+            is_registry_bound=True,
+        )
+        self.assertEqual(ok.decision, "allow")
+        self.assertTrue(ok.ssrf_safe)
+
+        ssrf = evaluate_sandbox_call(
+            doc,
+            "fetch_docs",
+            expected_agent_id="creduent://example.com/sbx",
+            reversibility_class="read_only",
+            outbound_url="https://169.254.169.254/latest/meta-data",
+            is_registry_bound=True,
+        )
+        self.assertEqual(ssrf.decision, "deny")
+        self.assertFalse(ssrf.ssrf_safe)
+
+        spoof = evaluate_sandbox_call(
+            doc,
+            "fetch_docs",
+            expected_agent_id="creduent://victim.com/sbx",
+            reversibility_class="read_only",
+            is_registry_bound=True,
+        )
+        self.assertEqual(spoof.decision, "deny")
+
 
 if __name__ == "__main__":
     unittest.main()

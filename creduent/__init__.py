@@ -24,6 +24,7 @@ from creduent.ephemeral import (
     EphemeralVerifyResult,
     MAX_EPHEMERAL_TTL_SECONDS,
 )
+from creduent.facts import export_agent_facts
 from creduent.renew import renew, RenewResult
 from creduent.webhook import register_webhook, query_webhook, WebhookResult, verify_webhook_signature
 from creduent.exceptions import (
@@ -96,6 +97,7 @@ __all__ = [
     "resolve_ephemeral_pointer",
     "EphemeralVerifyResult",
     "MAX_EPHEMERAL_TTL_SECONDS",
+    "export_agent_facts",
     "renew",
     "RenewResult",
     "register_webhook",

@@ -9,7 +9,14 @@ from creduent.crypto import compute_next_key_hash, compute_tool_schema_hash
 from creduent.verify import verify, verify_key_rotation, verify_tool_schema_pin, VerifyResult, clear_verification_cache, invalidate_agent_cache
 from creduent.register import register, RegisterResult
 from creduent.attest import attest, AttestResult
-from creduent.discovery import discover, DiscoveryResult, DiscoveryError
+from creduent.discovery import (
+    discover,
+    discover_agents,
+    DiscoveryResult,
+    DiscoveryError,
+    LeastDisclosureAgent,
+    CapabilityDiscoveryResult,
+)
 from creduent.renew import renew, RenewResult
 from creduent.webhook import register_webhook, query_webhook, WebhookResult, verify_webhook_signature
 from creduent.exceptions import (
@@ -72,8 +79,11 @@ __all__ = [
     "attest",
     "AttestResult",
     "discover",
+    "discover_agents",
     "DiscoveryResult",
     "DiscoveryError",
+    "LeastDisclosureAgent",
+    "CapabilityDiscoveryResult",
     "renew",
     "RenewResult",
     "register_webhook",

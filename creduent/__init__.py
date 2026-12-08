@@ -17,6 +17,13 @@ from creduent.discovery import (
     LeastDisclosureAgent,
     CapabilityDiscoveryResult,
 )
+from creduent.ephemeral import (
+    create_ephemeral_pointer,
+    verify_ephemeral_pointer,
+    resolve_ephemeral_pointer,
+    EphemeralVerifyResult,
+    MAX_EPHEMERAL_TTL_SECONDS,
+)
 from creduent.renew import renew, RenewResult
 from creduent.webhook import register_webhook, query_webhook, WebhookResult, verify_webhook_signature
 from creduent.exceptions import (
@@ -84,6 +91,11 @@ __all__ = [
     "DiscoveryError",
     "LeastDisclosureAgent",
     "CapabilityDiscoveryResult",
+    "create_ephemeral_pointer",
+    "verify_ephemeral_pointer",
+    "resolve_ephemeral_pointer",
+    "EphemeralVerifyResult",
+    "MAX_EPHEMERAL_TTL_SECONDS",
     "renew",
     "RenewResult",
     "register_webhook",

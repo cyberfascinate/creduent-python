@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
+## [2.8.0] - 2026-12-08
+
+### Added
+- **Least-Disclosure Capability Discovery (`CREDUENT-012`)**: Added `discover_agents()`, `LeastDisclosureAgent`, and `CapabilityDiscoveryResult` in `creduent/discovery.py` with SSRF URL validation and PoP header support for `fleet` queries (`tests/test_discovery.py`).
+- **Ephemeral Subagent Pointers (`CREDUENT-013`)**: Added `create_ephemeral_pointer()`, `verify_ephemeral_pointer()`, `resolve_ephemeral_pointer()`, `EphemeralVerifyResult`, and `MAX_EPHEMERAL_TTL_SECONDS` in `creduent/ephemeral.py` with `CREDUENT-007` CDT binding, 3600s max TTL, capability attenuation, and DNSSEC enforcement (`tests/test_ephemeral.py`).
+- **Interoperable Agent Metadata Exporter**: Added `export_agent_facts()` in `creduent/facts.py` projecting Creduent manifests/attestations to NANDA `AgentFacts`, OASF, and W3C VC v2.0 (`tests/test_facts.py`).
+
 ## [2.7.0] - 2026-12-08
 
 ### Added

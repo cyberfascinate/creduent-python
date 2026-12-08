@@ -31,6 +31,9 @@ Creduent enables autonomous agents to cryptographically sign metadata, verify id
 - **Cross-Registry Root-and-Node Trust & Federated Attestation (`CREDUENT-005`)**: Verify 2-hop `Root -> Node -> Agent` attestation chains (`verify_federated_attestation`), fetch `/.well-known/creduent-registry.json` metadata (`fetch_registry_metadata`), and sign/verify third-party endorsements (`sign_third_party_attestation`, `verify_third_party_attestation`).
 - **StatusList Bitstring Revocation (`CREDUENT-010`)**: Encode and check compressed `gzip+base64url` revocation bitvectors (`encode_status_list`, `check_status_list`) in $O(1)$ offline time.
 - **W3C VC v2.0 Export & Verification (`CREDUENT-011`)**: Export attestations and endorsements as W3C Verifiable Credentials v2.0 (`export_verifiable_credential`) and verify `eddsa-jcs-2022` proofs (`verify_verifiable_credential`).
+- **Least-Disclosure Capability Discovery (`CREDUENT-012`)**: Query `GET /agents?capability=...` via `discover_agents()` with minimal projection, SSRF validation, and PoP headers for `fleet` visibility.
+- **Ephemeral Subagent Pointers (`CREDUENT-013`)**: Mint, verify, and resolve short-lived (`<= 3600s`) CDT-bound `#ephemeral:<nonce>` pointers anchored to DNSSEC-verified parent keys (`create_ephemeral_pointer`, `verify_ephemeral_pointer`, `resolve_ephemeral_pointer`).
+- **Interoperable Agent Metadata Exporter**: Project manifests and attestations to NANDA `AgentFacts`, OASF, and W3C VC v2.0 (`export_agent_facts`).
 - **Unified CLI `creduent`**: Out-of-the-box CLI commands for CRD scaffolding, signing, and capability discovery.
 
 ---

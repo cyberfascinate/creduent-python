@@ -2,7 +2,7 @@
 Creduent Protocol SDK - Cryptographic identity verification for AI agents.
 """
 
-__version__ = "2.8.0"
+__version__ = "2.8.1"
 
 from creduent.sign import generate_keys, sign
 from creduent.crypto import compute_next_key_hash, compute_tool_schema_hash

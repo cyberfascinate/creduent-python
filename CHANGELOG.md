@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
+## [2.8.1] - 2026-12-10
+
+### Added
+- **OS `creduent://` Protocol Handler (`creduent/protocol.py`)**: Added `creduent protocol install|uninstall|status [--no-powershell]` and `creduent open <uri> [--cli]` to `creduent/cli.py` for Windows Registry + PowerShell `$PROFILE`, macOS `Info.plist`, and Linux `.desktop` registration (`tests/test_protocol.py`).
+
 ## [2.8.0] - 2026-12-08
 
 ### Added

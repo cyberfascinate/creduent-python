@@ -6,6 +6,14 @@ import yaml
 
 from creduent.sign import generate_keys, sign
 from creduent.discovery import discover
+from creduent.verify import verify
+from creduent.protocol import (
+    install_protocol_handler,
+    uninstall_protocol_handler,
+    get_protocol_status,
+    open_resolver_in_browser,
+    normalize_creduent_uri,
+)
 
 
 def cmd_init(args):
@@ -464,6 +472,25 @@ def main():
     parser_webhook_query.add_argument("--agent", required=True, help="Agent URI")
     parser_webhook_query.add_argument("--json", action="store_true", help="Output in JSON format")
 
+    # Protocol handler command
+    parser_protocol = subparsers.add_parser("protocol", help="Register or inspect OS creduent:// URL handler")
+    protocol_sub = parser_protocol.add_subparsers(dest="protocol_action")
+    p_install = protocol_sub.add_parser("install", help="Register OS creduent:// URL handler")
+    p_install.add_argument("--no-powershell", action="store_true", help="Skip PowerShell $PROFILE hook on Windows")
+    p_install.add_argument("--json", action="store_true", help="Output in JSON format")
+    p_uninstall = protocol_sub.add_parser("uninstall", help="Remove OS creduent:// URL handler")
+    p_uninstall.add_argument("--no-powershell", action="store_true", help="Keep PowerShell $PROFILE hook")
+    p_uninstall.add_argument("--json", action="store_true", help="Output in JSON format")
+    p_status = protocol_sub.add_parser("status", help="Show OS creduent:// handler status")
+    p_status.add_argument("--json", action="store_true", help="Output in JSON format")
+
+    # Open URI command
+    parser_open = subparsers.add_parser("open", help="Open a creduent:// URI in the browser resolver")
+    parser_open.add_argument("uri", help="Target creduent://, web+creduent://, or domain/agent URI")
+    parser_open.add_argument("--cli", action="store_true", help="Verify inline and print JSON instead of opening browser")
+    parser_open.add_argument("--base-url", default="https://creduent.idevsec.com", help="Custom resolver base URL")
+    parser_open.add_argument("--json", action="store_true", help="Output in JSON format")
+
     args = parser.parse_args()
 
     if args.command == "init":
@@ -478,6 +505,53 @@ def main():
         cmd_renew(args)
     elif args.command == "webhook":
         cmd_webhook(args)
+    elif args.command == "protocol":
+        action = getattr(args, "protocol_action", None)
+        if action == "install":
+            res = install_protocol_handler(powershell=not args.no_powershell)
+            if args.json:
+                print(json.dumps(res, indent=2))
+            else:
+                print(f"Creduent protocol handler installed ({res['platform']})")
+                for d in res["details"]:
+                    print(f"  - {d}")
+                if res.get("powershell_hook_installed"):
+                    print('  - Run ". $PROFILE" (or open a new terminal) to use bare creduent:// URIs in PowerShell.')
+        elif action == "uninstall":
+            res = uninstall_protocol_handler(powershell=not args.no_powershell)
+            if args.json:
+                print(json.dumps(res, indent=2))
+            else:
+                print(f"Creduent protocol handler removed ({res['platform']})")
+                for r in res["removed"]:
+                    print(f"  - Removed {r}")
+        elif action == "status":
+            st = get_protocol_status()
+            if args.json:
+                print(json.dumps(st, indent=2))
+            else:
+                print(f"Platform          : {st['platform']}")
+                print(f"OS Handler        : {'installed' if st['os_handler_installed'] else 'not installed'}")
+                if st.get("os_handler_command"):
+                    print(f"Handler Command   : {st['os_handler_command']}")
+                if st["platform"] == "win32":
+                    print(f"PowerShell Hook   : {'installed' if st.get('powershell_hook_installed') else 'not installed'}")
+                    if st.get("powershell_profile_path"):
+                        print(f"PowerShell Profile: {st['powershell_profile_path']}")
+        else:
+            parser_protocol.print_help()
+            sys.exit(1)
+    elif args.command == "open":
+        canonical = normalize_creduent_uri(args.uri)
+        if args.cli:
+            result = verify(canonical)
+            print(json.dumps(result.__dict__, default=str, indent=2))
+        else:
+            opened_url = open_resolver_in_browser(canonical, base_url=args.base_url)
+            if args.json:
+                print(json.dumps({"uri": canonical, "resolver_url": opened_url}, indent=2))
+            else:
+                print(f"Opened {canonical} -> {opened_url}")
     else:
         parser.print_help()
 

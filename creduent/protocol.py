@@ -64,7 +64,7 @@ def build_powershell_hook_block() -> str:
             "  param($name, $eventArgs)",
             "  if ($name -like 'creduent://*' -or $name -like 'web+creduent://*') {",
             "    $target = $name",
-            "    $eventArgs.CommandScriptBlock = { Start-Process $target }.GetNewClosure()",
+            "    $eventArgs.CommandScriptBlock = { creduent open $target }.GetNewClosure()",
             "    $eventArgs.StopSearch = $true",
             "  }",
             "}",
@@ -76,10 +76,24 @@ def build_powershell_hook_block() -> str:
 def get_windows_powershell_profile_paths(user_home: Optional[Path] = None) -> List[Path]:
     """Return PowerShell 7 and Windows PowerShell 5.1 profile paths without spawning a shell."""
     home = user_home or Path.home()
-    return [
-        home / "Documents" / "PowerShell" / "Microsoft.PowerShell_profile.ps1",
-        home / "Documents" / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1",
-    ]
+    candidates = [home / "Documents"]
+    for env_key in ("OneDrive", "OneDriveConsumer"):
+        val = os.environ.get(env_key)
+        if val:
+            candidates.append(Path(val) / "Documents")
+
+    doc_roots: List[Path] = []
+    for cand in candidates:
+        if cand not in doc_roots and cand.exists():
+            doc_roots.append(cand)
+    if not doc_roots:
+        doc_roots.append(home / "Documents")
+
+    profiles: List[Path] = []
+    for docs in doc_roots:
+        profiles.append(docs / "PowerShell" / "Microsoft.PowerShell_profile.ps1")
+        profiles.append(docs / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1")
+    return profiles
 
 
 def apply_powershell_hook_to_content(existing: str, install: bool) -> str:
@@ -161,12 +175,15 @@ def install_protocol_handler(powershell: Optional[bool] = None) -> Dict[str, obj
         use_ps = True if powershell is None else powershell
         if use_ps:
             for profile_path in get_windows_powershell_profile_paths():
-                profile_path.parent.mkdir(parents=True, exist_ok=True)
-                current = profile_path.read_text(encoding="utf-8") if profile_path.exists() else ""
-                profile_path.write_text(apply_powershell_hook_to_content(current, True), encoding="utf-8")
-                ps_installed = True
-                ps_profile = ps_profile or str(profile_path)
-                details.append(f"Added PowerShell CommandNotFoundAction hook to {profile_path}")
+                try:
+                    profile_path.parent.mkdir(parents=True, exist_ok=True)
+                    current = profile_path.read_text(encoding="utf-8") if profile_path.exists() else ""
+                    profile_path.write_text(apply_powershell_hook_to_content(current, True), encoding="utf-8")
+                    ps_installed = True
+                    ps_profile = ps_profile or str(profile_path)
+                    details.append(f"Added PowerShell CommandNotFoundAction hook to {profile_path}")
+                except OSError as exc:
+                    details.append(f"Skipped PowerShell profile ({profile_path}): {exc}")
     elif platform == "darwin":
         app_path = Path.home() / "Applications" / "CreduentProtocol.app"
         app_path.parent.mkdir(parents=True, exist_ok=True)

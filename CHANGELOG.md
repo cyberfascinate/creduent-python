@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
+## [2.8.2] - 2026-12-10
+
+### Fixed
+- **PowerShell 5.1 Direct Invocation & Protected `Documents` Resilience (`creduent/protocol.py`)**: Updated `build_powershell_hook_block()` to invoke `creduent open $target` directly (avoiding `Start-Process` `ShellExecute` errors in PowerShell 5.1), added `OneDrive`/`OneDriveConsumer` `Documents` detection, and wrapped `$PROFILE` writes in `try/except OSError` so protected/missing `Documents` folders never crash `creduent protocol install`.
+
 ## [2.8.1] - 2026-12-10
 
 ### Added

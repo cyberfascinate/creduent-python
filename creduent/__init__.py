@@ -2,14 +2,29 @@
 Creduent Protocol SDK - Cryptographic identity verification for AI agents.
 """
 
-__version__ = "2.7.0"
+__version__ = "2.8.0"
 
 from creduent.sign import generate_keys, sign
 from creduent.crypto import compute_next_key_hash, compute_tool_schema_hash
 from creduent.verify import verify, verify_key_rotation, verify_tool_schema_pin, VerifyResult, clear_verification_cache, invalidate_agent_cache
 from creduent.register import register, RegisterResult
 from creduent.attest import attest, AttestResult
-from creduent.discovery import discover, DiscoveryResult, DiscoveryError
+from creduent.discovery import (
+    discover,
+    discover_agents,
+    DiscoveryResult,
+    DiscoveryError,
+    LeastDisclosureAgent,
+    CapabilityDiscoveryResult,
+)
+from creduent.ephemeral import (
+    create_ephemeral_pointer,
+    verify_ephemeral_pointer,
+    resolve_ephemeral_pointer,
+    EphemeralVerifyResult,
+    MAX_EPHEMERAL_TTL_SECONDS,
+)
+from creduent.facts import export_agent_facts
 from creduent.renew import renew, RenewResult
 from creduent.webhook import register_webhook, query_webhook, WebhookResult, verify_webhook_signature
 from creduent.exceptions import (
@@ -72,8 +87,17 @@ __all__ = [
     "attest",
     "AttestResult",
     "discover",
+    "discover_agents",
     "DiscoveryResult",
     "DiscoveryError",
+    "LeastDisclosureAgent",
+    "CapabilityDiscoveryResult",
+    "create_ephemeral_pointer",
+    "verify_ephemeral_pointer",
+    "resolve_ephemeral_pointer",
+    "EphemeralVerifyResult",
+    "MAX_EPHEMERAL_TTL_SECONDS",
+    "export_agent_facts",
     "renew",
     "RenewResult",
     "register_webhook",

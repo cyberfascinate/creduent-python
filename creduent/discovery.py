@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import List, Dict, Any, Optional
 import time
 from urllib.parse import urlparse
@@ -144,3 +144,113 @@ def discover(
             authenticated=False,
             error=f"Network error during authenticated discovery: {str(e)}",
         )
+
+
+@dataclass
+class LeastDisclosureAgent:
+    """Minimal capability discovery entry returned under CREDUENT-012."""
+
+    agent_id: str
+    did: str
+    trust_level: str
+    public_key: str
+    visibility: str = "public"
+    matched_capability: Optional[str] = None
+    protocol: Optional[str] = None
+    endpoint: Optional[str] = None
+    status_list: Optional[dict] = None
+    registry_id: Optional[str] = None
+
+
+@dataclass
+class CapabilityDiscoveryResult:
+    """Result returned by discover_agents() under CREDUENT-012."""
+
+    agents: List[LeastDisclosureAgent] = field(default_factory=list)
+    count: int = 0
+    disclosure: str = "minimal"
+    federated_nodes: List[dict] = field(default_factory=list)
+
+
+def discover_agents(
+    capability: str,
+    *,
+    registry_url: str = "https://creduent.idevsec.com",
+    protocol: Optional[str] = None,
+    trust_level: Optional[str] = None,
+    disclosure: str = "minimal",
+    limit: int = 50,
+    federated: bool = False,
+    agent_id: Optional[str] = None,
+    private_key: Optional[bytes] = None,
+    admin_key: Optional[str] = None,
+    timeout: float = 10.0,
+) -> CapabilityDiscoveryResult:
+    """Queries a Creduent registry using CREDUENT-012 least-disclosure capability discovery."""
+    from urllib.parse import urlencode
+    import requests
+    from creduent.sandbox import assert_safe_target_url
+    from creduent.delegation import sign_pop_header
+
+    cap = (capability or "").strip()
+    if not cap:
+        raise DiscoveryError("capability must be a non-empty string")
+
+    safe_base = assert_safe_target_url(registry_url).rstrip("/")
+    clamped_limit = max(1, min(int(limit), 100))
+    params: dict[str, str] = {
+        "capability": cap,
+        "disclosure": disclosure,
+        "limit": str(clamped_limit),
+    }
+    if protocol:
+        params["protocol"] = protocol.strip()
+    if trust_level:
+        params["trust_level"] = trust_level.strip()
+    if federated:
+        params["federated"] = "true"
+
+    headers: dict[str, str] = {"Accept": "application/json"}
+    if admin_key:
+        headers["CREDUENT-ADMIN-KEY"] = admin_key
+    elif agent_id and private_key is not None:
+        pop_sig, pop_ts = sign_pop_header(private_key, "GET", "/agents", agent_id)
+        headers["X-Creduent-Agent"] = agent_id
+        headers["X-Creduent-PoP"] = pop_sig
+        headers["X-Creduent-PoP-Timestamp"] = pop_ts
+
+    url = f"{safe_base}/agents?{urlencode(params)}"
+    try:
+        res = requests.get(url, headers=headers, timeout=timeout)
+    except requests.RequestException as exc:
+        raise DiscoveryError(f"Capability discovery request failed: {exc}") from exc
+
+    if res.status_code != 200:
+        raise DiscoveryError(
+            f"Capability discovery failed with HTTP {res.status_code}: {res.text}"
+        )
+
+    payload = res.json()
+    raw_agents = payload.get("agents", []) if isinstance(payload, dict) else payload
+    agents = [
+        LeastDisclosureAgent(
+            agent_id=item.get("agent_id", ""),
+            did=item.get("did", ""),
+            trust_level=item.get("trust_level", item.get("level", "verified")),
+            public_key=item.get("public_key", ""),
+            visibility=item.get("visibility", "public"),
+            matched_capability=item.get("matched_capability"),
+            protocol=item.get("protocol"),
+            endpoint=item.get("endpoint"),
+            status_list=item.get("status_list"),
+            registry_id=item.get("registry_id"),
+        )
+        for item in raw_agents
+        if isinstance(item, dict)
+    ]
+    return CapabilityDiscoveryResult(
+        agents=agents,
+        count=int(payload.get("count", len(agents))) if isinstance(payload, dict) else len(agents),
+        disclosure=payload.get("disclosure", disclosure) if isinstance(payload, dict) else disclosure,
+        federated_nodes=payload.get("federated_nodes", []) if isinstance(payload, dict) else [],
+    )

@@ -69,6 +69,10 @@ from creduent.delegation import (
     verify_pop_header,
     DelegationVerifyResult,
     DelegationError,
+    issue_consent_grant,
+    evaluate_effective_authority,
+    verify_two_tier_delegation,
+    TwoTierDelegationResult,
 )
 
 __all__ = [
@@ -149,6 +153,10 @@ __all__ = [
     "verify_pop_header",
     "DelegationVerifyResult",
     "DelegationError",
+    "issue_consent_grant",
+    "evaluate_effective_authority",
+    "verify_two_tier_delegation",
+    "TwoTierDelegationResult",
 ]
 
 

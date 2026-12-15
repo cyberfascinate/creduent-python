@@ -335,3 +335,60 @@ def test_sign_delegation_creduent_uri():
     assert res.root_delegator == "creduent://corp/orchestrator"
     assert res.leaf_delegate == "creduent://corp/subagent"
 
+
+def test_two_tier_delegation_and_two_issuer_authority():
+    from creduent.delegation import issue_consent_grant, verify_two_tier_delegation
+
+    user_priv, user_pub = _make_keypair()
+    orch_priv, orch_pub = _make_keypair()
+    _, sub_pub = _make_keypair()
+
+    # Tier 1: Human user grants invoice.read + admin.delete
+    grant = issue_consent_grant(
+        grantor="mailto:alice@acme.com",
+        grantor_private_key=user_priv,
+        grantor_public_key=user_pub,
+        agent_id="creduent://acme.com/orchestrator",
+        scopes=["invoice.read", "admin.delete"],
+    )
+
+    # Tier 2: Orchestrator attenuates to invoice.read for subagent
+    cdt = sign_delegation(
+        delegator_private_key=orch_priv,
+        delegator_uri="creduent://acme.com/orchestrator",
+        delegate_uri="creduent://acme.com/subagent",
+        delegate_public_key=sub_pub,
+        constraints={"allowed_capabilities": ["invoice.read", "audit.log"]},
+    )
+
+    # Platform only attests invoice.read + audit.log -> intersection = {invoice.read}
+    res_ok = verify_two_tier_delegation(
+        consent_grant=grant,
+        platform_capabilities=["invoice.read", "audit.log"],
+        cdt_chain=[cdt],
+        trusted_keys={"creduent://acme.com/orchestrator": orch_pub},
+        required_capability="invoice.read",
+    )
+    assert res_ok.valid is True
+    assert res_ok.effective_authority == ["invoice.read"]
+
+    # admin.delete was granted by user but NOT by platform -> denied!
+    res_denied = verify_two_tier_delegation(
+        consent_grant=grant,
+        platform_capabilities=["invoice.read", "audit.log"],
+        cdt_chain=[cdt],
+        trusted_keys={"creduent://acme.com/orchestrator": orch_pub},
+        required_capability="admin.delete",
+    )
+    assert res_denied.valid is False
+    assert res_denied.error_code == "TWO_ISSUER_AUTHORITY_DENIED"
+
+    # Tampered grant signature -> rejected fail-closed
+    bad_grant = dict(grant, scopes=["invoice.read", "audit.log"])
+    res_tampered = verify_two_tier_delegation(
+        consent_grant=bad_grant,
+        platform_capabilities=["invoice.read", "audit.log"],
+    )
+    assert res_tampered.valid is False
+    assert res_tampered.error_code == "GRANT_SIGNATURE_INVALID"
+

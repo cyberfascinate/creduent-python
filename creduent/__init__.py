@@ -74,6 +74,12 @@ from creduent.delegation import (
     verify_two_tier_delegation,
     TwoTierDelegationResult,
 )
+from creduent.http_signatures import (
+    HttpSignatureResult,
+    compute_content_digest,
+    sign_http_request,
+    verify_http_request,
+)
 
 __all__ = [
     "generate_keys",
@@ -157,6 +163,10 @@ __all__ = [
     "evaluate_effective_authority",
     "verify_two_tier_delegation",
     "TwoTierDelegationResult",
+    "HttpSignatureResult",
+    "compute_content_digest",
+    "sign_http_request",
+    "verify_http_request",
 ]
 
 

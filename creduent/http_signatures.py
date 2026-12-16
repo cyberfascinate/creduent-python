@@ -294,7 +294,18 @@ def verify_http_request(
             error_code="HTTP_SIG_EXPIRED",
         )
 
-    if seen_nonces is not None and nonce_val:
+    if seen_nonces is not None:
+        if not nonce_val:
+            return HttpSignatureResult(
+                valid=False,
+                keyid=keyid,
+                covered_components=components,
+                created=created_ts,
+                expires=expires_ts,
+                tag=tag_val,
+                error="Nonce parameter is required when anti-replay is enabled.",
+                error_code="HTTP_SIG_REPLAY",
+            )
         if (keyid, nonce_val) in seen_nonces:
             return HttpSignatureResult(
                 valid=False,

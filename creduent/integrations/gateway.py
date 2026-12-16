@@ -147,7 +147,10 @@ def verify_gateway_request(
         scoped_capabilities = list(del_res.allowed_capabilities or [])
 
     resolved_agent = agent_id or ""
-    trust_level = (trust_levels or {}).get(resolved_agent, "verified" if http_sig_valid else "unverified")
+    if http_sig_valid or delegation_valid:
+        trust_level = (trust_levels or {}).get(resolved_agent, "verified" if http_sig_valid else "unverified")
+    else:
+        trust_level = "unverified"
 
     decision = evaluate_policy(
         policy,

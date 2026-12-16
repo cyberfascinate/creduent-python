@@ -17,6 +17,11 @@ from creduent.integrations.gateway import (
     verify_gateway_request,
     create_asgi_gateway_middleware,
 )
+from creduent.integrations.mcp_marketplace import (
+    McpMarketplaceVerifyResult,
+    build_mcp_marketplace_metadata,
+    verify_mcp_marketplace_server,
+)
 
 __all__ = [
     "CreduentVerifyTool",
@@ -30,4 +35,7 @@ __all__ = [
     "GatewayVerifyResult",
     "verify_gateway_request",
     "create_asgi_gateway_middleware",
+    "McpMarketplaceVerifyResult",
+    "build_mcp_marketplace_metadata",
+    "verify_mcp_marketplace_server",
 ]

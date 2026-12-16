@@ -87,6 +87,14 @@ from creduent.policy import (
     PolicyRule,
     evaluate_policy,
 )
+from creduent.oauth_bridge import (
+    EnterpriseJwtResult,
+    build_actor_claim,
+    build_token_exchange_request,
+    export_cimd_metadata,
+    issue_enterprise_jwt,
+    verify_enterprise_jwt,
+)
 
 __all__ = [
     "generate_keys",
@@ -179,6 +187,12 @@ __all__ = [
     "PolicyDecision",
     "PolicyRule",
     "evaluate_policy",
+    "EnterpriseJwtResult",
+    "build_actor_claim",
+    "build_token_exchange_request",
+    "export_cimd_metadata",
+    "issue_enterprise_jwt",
+    "verify_enterprise_jwt",
 ]
 
 

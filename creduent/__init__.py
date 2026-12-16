@@ -80,6 +80,13 @@ from creduent.http_signatures import (
     sign_http_request,
     verify_http_request,
 )
+from creduent.policy import (
+    AgentPolicyObject,
+    PolicyContext,
+    PolicyDecision,
+    PolicyRule,
+    evaluate_policy,
+)
 
 __all__ = [
     "generate_keys",
@@ -167,6 +174,11 @@ __all__ = [
     "compute_content_digest",
     "sign_http_request",
     "verify_http_request",
+    "AgentPolicyObject",
+    "PolicyContext",
+    "PolicyDecision",
+    "PolicyRule",
+    "evaluate_policy",
 ]
 
 

@@ -2,7 +2,7 @@
 Creduent Protocol SDK - Cryptographic identity verification for AI agents.
 """
 
-__version__ = "2.8.2"
+__version__ = "2.9.0"
 
 from creduent.sign import generate_keys, sign
 from creduent.crypto import compute_next_key_hash, compute_tool_schema_hash
@@ -69,6 +69,31 @@ from creduent.delegation import (
     verify_pop_header,
     DelegationVerifyResult,
     DelegationError,
+    issue_consent_grant,
+    evaluate_effective_authority,
+    verify_two_tier_delegation,
+    TwoTierDelegationResult,
+)
+from creduent.http_signatures import (
+    HttpSignatureResult,
+    compute_content_digest,
+    sign_http_request,
+    verify_http_request,
+)
+from creduent.policy import (
+    AgentPolicyObject,
+    PolicyContext,
+    PolicyDecision,
+    PolicyRule,
+    evaluate_policy,
+)
+from creduent.oauth_bridge import (
+    EnterpriseJwtResult,
+    build_actor_claim,
+    build_token_exchange_request,
+    export_cimd_metadata,
+    issue_enterprise_jwt,
+    verify_enterprise_jwt,
 )
 
 __all__ = [
@@ -149,6 +174,25 @@ __all__ = [
     "verify_pop_header",
     "DelegationVerifyResult",
     "DelegationError",
+    "issue_consent_grant",
+    "evaluate_effective_authority",
+    "verify_two_tier_delegation",
+    "TwoTierDelegationResult",
+    "HttpSignatureResult",
+    "compute_content_digest",
+    "sign_http_request",
+    "verify_http_request",
+    "AgentPolicyObject",
+    "PolicyContext",
+    "PolicyDecision",
+    "PolicyRule",
+    "evaluate_policy",
+    "EnterpriseJwtResult",
+    "build_actor_claim",
+    "build_token_exchange_request",
+    "export_cimd_metadata",
+    "issue_enterprise_jwt",
+    "verify_enterprise_jwt",
 ]
 
 

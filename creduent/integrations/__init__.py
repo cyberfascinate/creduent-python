@@ -12,6 +12,16 @@ from creduent.integrations.langchain import CreduentLangChainTool, CreduentLangC
 from creduent.integrations.llamaindex import create_creduent_llamaindex_tool
 from creduent.integrations.semantic_kernel import CreduentSemanticKernelPlugin
 from creduent.integrations.google_adk import CreduentGoogleADKPlugin
+from creduent.integrations.gateway import (
+    GatewayVerifyResult,
+    verify_gateway_request,
+    create_asgi_gateway_middleware,
+)
+from creduent.integrations.mcp_marketplace import (
+    McpMarketplaceVerifyResult,
+    build_mcp_marketplace_metadata,
+    verify_mcp_marketplace_server,
+)
 
 __all__ = [
     "CreduentVerifyTool",
@@ -22,4 +32,10 @@ __all__ = [
     "create_creduent_llamaindex_tool",
     "CreduentSemanticKernelPlugin",
     "CreduentGoogleADKPlugin",
+    "GatewayVerifyResult",
+    "verify_gateway_request",
+    "create_asgi_gateway_middleware",
+    "McpMarketplaceVerifyResult",
+    "build_mcp_marketplace_metadata",
+    "verify_mcp_marketplace_server",
 ]

@@ -6,7 +6,7 @@ Compliant with CREDUENT-007 specification.
 import base64
 import json
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone, timedelta
 from typing import Any, Dict, List, Optional, Union
 
@@ -441,5 +441,148 @@ def verify_delegation_chain(
         allowed_capabilities=leaf_caps,
         allowed_tools=leaf_tools,
         max_reversibility=leaf_constraints.get("max_reversibility"),
+    )
+
+
+@dataclass
+class TwoTierDelegationResult:
+    valid: bool
+    effective_authority: List[str] = field(default_factory=list)
+    grantor: Optional[str] = None
+    agent_id: Optional[str] = None
+    leaf_delegate: Optional[str] = None
+    chain_depth: int = 0
+    error: Optional[str] = None
+    error_code: Optional[str] = None
+
+
+def issue_consent_grant(
+    grantor: str,
+    grantor_private_key: Union[str, bytes, ed25519.Ed25519PrivateKey],
+    grantor_public_key: str,
+    agent_id: str,
+    scopes: List[str],
+    ttl_seconds: int = 3600,
+    intent_hash: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Tier 1: Issue a JCS-canonicalized, Ed25519-signed User-to-Agent Consent Grant."""
+    if not grantor or not agent_id:
+        raise DelegationError("grantor and agent_id are required.")
+    if ttl_seconds <= 0 or ttl_seconds > 86400:
+        raise DelegationError("ttl_seconds must be between 1 and 86400.")
+    now = datetime.now(timezone.utc)
+    expires = now + timedelta(seconds=ttl_seconds)
+    grant: Dict[str, Any] = {
+        "version": "1.0",
+        "grant_type": "user_consent",
+        "grant_id": f"urn:uuid:{uuid.uuid4()}",
+        "issued_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "expires_at": expires.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "grantor": grantor,
+        "grantor_public_key": grantor_public_key,
+        "agent_id": agent_id,
+        "scopes": list(dict.fromkeys(str(s) for s in scopes)),
+    }
+    if intent_hash:
+        grant["intent_hash"] = intent_hash
+    priv = _load_private_key(grantor_private_key)
+    canonical_bytes = canonicalize(grant).encode("utf-8")
+    grant["signature"] = base64.b64encode(priv.sign(canonical_bytes)).decode("ascii")
+    return grant
+
+
+def evaluate_effective_authority(
+    platform_capabilities: List[str],
+    grant_scopes: List[str],
+    cdt_capabilities: Optional[List[str]] = None,
+) -> List[str]:
+    """Two-Issuer Authority Model: Effective Authority = C_platform ∩ S_grant (∩ S_cdt)."""
+    plat_set = set(platform_capabilities)
+    grant_set = set(grant_scopes)
+    effective = plat_set & grant_set
+    if cdt_capabilities is not None:
+        effective &= set(cdt_capabilities)
+    return sorted(effective)
+
+
+def verify_two_tier_delegation(
+    consent_grant: Dict[str, Any],
+    platform_capabilities: List[str],
+    cdt_chain: Optional[List[Dict[str, Any]]] = None,
+    trusted_keys: Optional[Dict[str, str]] = None,
+    required_capability: Optional[str] = None,
+) -> TwoTierDelegationResult:
+    """Verify Tier 1 Consent Grant + optional Tier 2 CDT chain and compute Effective Authority."""
+    required = {"grant_type", "grant_id", "issued_at", "expires_at", "grantor", "grantor_public_key", "agent_id", "scopes", "signature"}
+    if not isinstance(consent_grant, dict) or not required.issubset(consent_grant.keys()):
+        return TwoTierDelegationResult(valid=False, error="Malformed ConsentGrant.", error_code="GRANT_MALFORMED")
+    if consent_grant.get("grant_type") != "user_consent":
+        return TwoTierDelegationResult(valid=False, error="Invalid grant_type.", error_code="GRANT_MALFORMED")
+
+    try:
+        now = datetime.now(timezone.utc)
+        exp_dt = _parse_iso_timestamp(consent_grant["expires_at"])
+        iss_dt = _parse_iso_timestamp(consent_grant["issued_at"])
+        if exp_dt <= now:
+            return TwoTierDelegationResult(valid=False, error="ConsentGrant expired.", error_code="GRANT_EXPIRED")
+        if iss_dt > now + timedelta(minutes=5):
+            return TwoTierDelegationResult(valid=False, error="ConsentGrant issued_at in future.", error_code="GRANT_NOT_YET_VALID")
+    except Exception as exc:
+        return TwoTierDelegationResult(valid=False, error=f"Invalid ConsentGrant timestamps: {exc}", error_code="GRANT_MALFORMED")
+
+    try:
+        pub = _load_public_key(consent_grant["grantor_public_key"])
+        sig_bytes = base64.b64decode(consent_grant["signature"])
+        payload = {k: v for k, v in consent_grant.items() if k != "signature"}
+        pub.verify(sig_bytes, canonicalize(payload).encode("utf-8"))
+    except Exception:
+        return TwoTierDelegationResult(valid=False, error="ConsentGrant Ed25519 signature invalid.", error_code="GRANT_SIGNATURE_INVALID")
+
+    cdt_caps: Optional[List[str]] = None
+    leaf_delegate: Optional[str] = consent_grant["agent_id"]
+    depth = 0
+    if cdt_chain:
+        if cdt_chain[0].get("delegator") != consent_grant["agent_id"]:
+            return TwoTierDelegationResult(
+                valid=False,
+                error="Tier 2 CDT root delegator does not match ConsentGrant agent_id.",
+                error_code="GRANT_AGENT_MISMATCH",
+            )
+        chain_res = verify_delegation_chain(cdt_chain=cdt_chain, trusted_public_keys=trusted_keys)
+        if not chain_res.valid:
+            return TwoTierDelegationResult(
+                valid=False,
+                error=chain_res.error,
+                error_code=chain_res.error_code,
+                chain_depth=chain_res.chain_depth,
+            )
+        cdt_caps = chain_res.allowed_capabilities
+        leaf_delegate = chain_res.leaf_delegate
+        depth = chain_res.chain_depth
+
+    effective = evaluate_effective_authority(
+        platform_capabilities=platform_capabilities,
+        grant_scopes=list(consent_grant.get("scopes") or []),
+        cdt_capabilities=cdt_caps,
+    )
+    if required_capability and required_capability not in effective:
+        return TwoTierDelegationResult(
+            valid=False,
+            effective_authority=effective,
+            grantor=consent_grant["grantor"],
+            agent_id=consent_grant["agent_id"],
+            leaf_delegate=leaf_delegate,
+            chain_depth=depth,
+            error=f"Capability '{required_capability}' not in Effective Authority {effective}.",
+            error_code="TWO_ISSUER_AUTHORITY_DENIED",
+        )
+
+    return TwoTierDelegationResult(
+        valid=True,
+        effective_authority=effective,
+        grantor=consent_grant["grantor"],
+        agent_id=consent_grant["agent_id"],
+        leaf_delegate=leaf_delegate,
+        chain_depth=depth,
     )
 

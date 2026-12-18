@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
+## [2.9.0] - 2026-12-18
+
+### Added
+- **Two-Tier Delegation Grants & Two-Issuer Authority (`CREDUENT-007` §12)**: Added `issue_consent_grant()`, `evaluate_effective_authority()`, `verify_two_tier_delegation()`, and `TwoTierDelegationResult` in `creduent/delegation.py`.
+- **In-Process Policy Enforcement (`CREDUENT-014`)**: Added `AgentPolicyObject`, `PolicyRule`, `PolicyContext`, `PolicyDecision`, and `evaluate_policy()` in `creduent/policy.py`.
+- **Wire-Level HTTP Message Signatures (`CREDUENT-015`)**: Added `sign_http_request()`, `verify_http_request()`, `compute_content_digest()`, and `HttpSignatureResult` in `creduent/http_signatures.py` with mandatory anti-replay nonce enforcement when `seen_nonces` is enabled.
+- **RFC 8693 OAuth 2.0 Token Exchange & CIMD (`CREDUENT-016`)**: Added `build_token_exchange_request()`, `issue_enterprise_jwt()`, `verify_enterprise_jwt()`, and `export_cimd_metadata()` in `creduent/oauth_bridge.py`.
+- **Zero-Trust Gateway & MCP Marketplace Integrations**: Added `verify_gateway_request()` / `create_asgi_gateway_middleware()` in `creduent/integrations/gateway.py` and `verify_mcp_marketplace_server()` / `build_mcp_marketplace_metadata()` in `creduent/integrations/mcp_marketplace.py`.
+
 ## [2.8.2] - 2026-12-10
 
 ### Fixed

@@ -48,11 +48,14 @@ autogen_mod.ConversableAgent = DummyConversableAgent
 autogen_mod.Agent = DummyAgentBase
 sys.modules["autogen"] = autogen_mod
 
-# Now we can safely import our modules
+# Now we can safely import (or reload) our modules so mocks apply even if creduent.integrations was imported earlier
+import importlib
 from creduent.exceptions import VerificationError
 from creduent.integrations.langgraph import verify_agent_node
 import creduent.integrations.crewai as crewai_integ
 import creduent.integrations.autogen as autogen_integ
+importlib.reload(crewai_integ)
+importlib.reload(autogen_integ)
 
 
 def make_mock_result(valid=True, error=None):
